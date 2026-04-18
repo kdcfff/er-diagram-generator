@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考试系统完整ER图 - 自动布局 (Chen Notation)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f2f5;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 2px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+            padding: 24px;
+        }
+
+        h1 {
+            text-align: center;
+            color: rgba(0,0,0,0.85);
+            margin-bottom: 8px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(0,0,0,0.45);
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .controls button {
+            padding: 8px 16px;
+            margin: 0 8px;
+            border: 1px solid #d9d9d9;
+            background: white;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .controls button:hover {
+            color: #1890ff;
+            border-color: #1890ff;
+        }
+
+        .controls button.active {
+            color: white;
+            background: #1890ff;
+            border-color: #1890ff;
+        }
+
+        .diagram-container {
+            position: relative;
+            width: 100%;
+            height: 800px;
+            overflow: auto;
+            border: 1px solid #d9d9d9;
+            border-radius: 2px;
+            background: #fafafa;
+        }
+
+        svg {
+            display: block;
+        }
+
+        /* Chen Notation Styles */
+        .entity {
+            fill: white;
+            stroke: #1890ff;
+            stroke-width: 2;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .entity:hover {
+            stroke-width: 3;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+        }
+
+        .relationship {
+            fill: white;
+            stroke: #52c41a;
+            stroke-width: 2;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .relationship:hover {
+            stroke-width: 3;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+        }
+
+        .relationship.m-n {
+            fill: #fff7e6;
+            stroke: #fa8c16;
+            stroke-width: 3;
+        }
+
+        .entity-name {
+            font-size: 13px;
+            font-weight: 500;
+            fill: rgba(0,0,0,0.85);
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .relationship-name {
+            font-size: 11px;
+            font-weight: 500;
+            fill: rgba(0,0,0,0.85);
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .cardinality {
+            font-size: 12px;
+            font-weight: 600;
+            fill: #f5222d;
+            pointer-events: none;
+        }
+
+        .connection-line {
+            stroke: #8c8c8c;
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .module-label {
+            font-size: 14px;
+            font-weight: 600;
+            fill: rgba(0,0,0,0.65);
+            pointer-events: none;
+        }
+
+        .legend {
+            margin-top: 24px;
+            padding: 16px;
+            background: #fafafa;
+            border-radius: 2px;
+            border: 1px solid #d9d9d9;
+        }
+
+        .legend h3 {
+            color: rgba(0,0,0,0.85);
+            margin-bottom: 12px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .legend-item {
+            display: inline-block;
+            margin-right: 24px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: rgba(0,0,0,0.65);
+        }
+
+        .legend svg {
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: rgba(0,0,0,0.45);
+        }
+
+        .stats {
+            text-align: center;
+            margin-top: 16px;
+            padding: 12px;
+            background: #e6f7ff;
+            border-radius: 2px;
+            font-size: 12px;
+            color: rgba(0,0,0,0.65);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>考试系统完整数据库ER图</h1>
+        <p class="subtitle">Complete Database ER Diagram - 自动布局避免重叠 (Chen Notation with ELK.js)</p>
+
+        <div class="controls">
+            <button onclick="zoomIn()">放大 +</button>
+            <button onclick="zoomOut()">缩小 -</button>
+            <button onclick="resetZoom()">重置</button>
+            <button onclick="fitToScreen()">适应屏幕</button>
+            <button onclick="exportSVG()">导出SVG</button>
+            <button onclick="toggleDirection()" id="dirBtn">切换方向</button>
+        </div>
+
+        <div class="diagram-container" id="diagram">
+            <div class="loading">正在生成布局，请稍候...</div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="legend">
+            <h3>图例说明 (Chen Notation)</h3>
+            <div class="legend-item">
+                <svg width="60" height="30">
+                    <rect class="entity" x="5" y="5" width="50" height="20" rx="2"/>
+                </svg>
+                实体 (Entity)
+            </div>
+            <div class="legend-item">
+                <svg width="60" height="30">
+                    <polygon class="relationship" points="15,5 30,15 15,25 0,15"/>
+                </svg>
+                关系 (Relationship)
+            </div>
+            <div class="legend-item">
+                <svg width="60" height="30">
+                    <polygon class="relationship m-n" points="15,5 30,15 15,25 0,15"/>
+                </svg>
+                M:N关系
+            </div>
+            <div class="legend-item">
+                <span style="color: #f5222d; font-weight: 600;">1</span> 一 (One)
+            </div>
+            <div class="legend-item">
+                <span style="color: #f5222d; font-weight: 600;">N</span> 多 (Many)
+            </div>
+            <div class="legend-item">
+                <span style="color: #f5222d; font-weight: 600;">M:N</span> 多对多
+            </div>
+        </div>
+
+        <div class="legend" style="margin-top: 16px;">
+            <h3>数据表分类</h3>
+            <div style="line-height: 2; font-size: 12px; color: rgba(0,0,0,0.65);">
+                <strong style="color: #1890ff;">核心业务：</strong>
+                users, categories, questions, question_choices, question_answers, paper, exam_records, answer_record<br>
+                <strong style="color: #52c41a;">视频模块：</strong>
+                video_categories, videos<br>
+                <strong style="color: #722ed1;">内容管理：</strong>
+                banners, notices<br>
+                <strong style="color: #fa8c16;">安全资讯：</strong>
+                security_news_source, security_news, security_news_question
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/elkjs@0.9.3/lib/elk.bundled.js"></script>
+    <script>
+        let currentScale = 1;
+        let currentDirection = 'RIGHT';
+        const elk = new ELK();
+
+        // 定义完整ER图数据结构
+        const entities = [
+            // 核心业务实体
+            { id: 'users', width: 120, height: 60, label: 'users\n用户表' },
+            { id: 'categories', width: 140, height: 60, label: 'categories\n题目分类' },
+            { id: 'questions', width: 140, height: 60, label: 'questions\n题目' },
+            { id: 'question_choices', width: 160, height: 60, label: 'question_choices\n选择题选项' },
+            { id: 'question_answers', width: 160, height: 60, label: 'question_answers\n题目答案' },
+            { id: 'paper', width: 120, height: 60, label: 'paper\n试卷' },
+            { id: 'exam_records', width: 140, height: 60, label: 'exam_records\n考试记录' },
+            { id: 'answer_record', width: 140, height: 60, label: 'answer_record\n答题记录' },
+
+            // 视频模块
+            { id: 'video_categories', width: 160, height: 60, label: 'video_categories\n视频分类' },
+            { id: 'videos', width: 120, height: 60, label: 'videos\n视频' },
+
+            // 内容管理
+            { id: 'banners', width: 120, height: 60, label: 'banners\n轮播图' },
+            { id: 'notices', width: 120, height: 60, label: 'notices\n公告' },
+
+            // 安全资讯
+            { id: 'security_news_source', width: 180, height: 60, label: 'security_news_source\n安全新闻源' },
+            { id: 'security_news', width: 140, height: 60, label: 'security_news\n安全新闻' },
+            { id: 'security_news_question', width: 180, height: 60, label: 'security_news_question\n新闻题目关联' }
+        ];
+
+        const relationships = [
+            // 核心业务关系
+            { id: 'rel_parent_category', width: 90, height: 90, label: 'parent_of', type: 'normal' },
+            { id: 'rel_belongs_to', width: 90, height: 90, label: 'belongs_to', type: 'normal' },
+            { id: 'rel_has_choices', width: 90, height: 90, label: 'has_choices', type: 'normal' },
+            { id: 'rel_has_answer', width: 90, height: 90, label: 'has_answer', type: 'normal' },
+            { id: 'rel_contains', width: 100, height: 100, label: 'contains', type: 'm-n' },
+            { id: 'rel_takes_exam', width: 90, height: 90, label: 'takes_exam', type: 'normal' },
+            { id: 'rel_has_answers', width: 90, height: 90, label: 'has_answers', type: 'normal' },
+            { id: 'rel_answers', width: 80, height: 80, label: 'answers', type: 'normal' },
+
+            // 视频模块关系
+            { id: 'rel_parent_video_cat', width: 90, height: 90, label: 'parent_of', type: 'normal' },
+            { id: 'rel_video_belongs', width: 90, height: 90, label: 'belongs_to', type: 'normal' },
+
+            // 安全资讯关系
+            { id: 'rel_fetches_from', width: 90, height: 90, label: 'fetches_from', type: 'normal' },
+            { id: 'rel_generates', width: 90, height: 90, label: 'generates', type: 'm-n' },
+            { id: 'rel_news_question', width: 90, height: 90, label: 'links', type: 'normal' }
+        ];
+
+        const edges = [
+            // categories自关联
+            { sources: ['categories'], targets: ['rel_parent_category'], card1: '1' },
+            { sources: ['rel_parent_category'], targets: ['categories'], card2: 'N' },
+
+            // categories -> questions
+            { sources: ['categories'], targets: ['rel_belongs_to'], card1: '1' },
+            { sources: ['rel_belongs_to'], targets: ['questions'], card2: 'N' },
+
+            // questions -> question_choices
+            { sources: ['questions'], targets: ['rel_has_choices'], card1: '1' },
+            { sources: ['rel_has_choices'], targets: ['question_choices'], card2: 'N' },
+
+            // questions -> question_answers
+            { sources: ['questions'], targets: ['rel_has_answer'], card1: '1' },
+            { sources: ['rel_has_answer'], targets: ['question_answers'], card2: '1' },
+
+            // paper <-> questions (M:N)
+            { sources: ['paper'], targets: ['rel_contains'], card1: 'M' },
+            { sources: ['rel_contains'], targets: ['questions'], card2: 'N' },
+
+            // paper -> exam_records
+            { sources: ['paper'], targets: ['rel_takes_exam'], card1: '1' },
+            { sources: ['rel_takes_exam'], targets: ['exam_records'], card2: 'N' },
+
+            // exam_records -> answer_record
+            { sources: ['exam_records'], targets: ['rel_has_answers'], card1: '1' },
+            { sources: ['rel_has_answers'], targets: ['answer_record'], card2: 'N' },
+
+            // answer_record -> questions
+            { sources: ['answer_record'], targets: ['rel_answers'], card1: 'N' },
+            { sources: ['rel_answers'], targets: ['questions'], card2: '1' },
+
+            // video_categories自关联
+            { sources: ['video_categories'], targets: ['rel_parent_video_cat'], card1: '1' },
+            { sources: ['rel_parent_video_cat'], targets: ['video_categories'], card2: 'N' },
+
+            // video_categories -> videos
+            { sources: ['video_categories'], targets: ['rel_video_belongs'], card1: '1' },
+            { sources: ['rel_video_belongs'], targets: ['videos'], card2: 'N' },
+
+            // security_news_source -> security_news
+            { sources: ['security_news_source'], targets: ['rel_fetches_from'], card1: '1' },
+            { sources: ['rel_fetches_from'], targets: ['security_news'], card2: 'N' },
+
+            // security_news <-> questions (M:N)
+            { sources: ['security_news'], targets: ['rel_generates'], card1: 'M' },
+            { sources: ['rel_generates'], targets: ['questions'], card2: 'N' },
+
+            // security_news -> security_news_question -> questions
+            { sources: ['security_news'], targets: ['rel_news_question'], card1: 'N' },
+            { sources: ['rel_news_question'], targets: ['security_news_question'], card2: 'N' }
+        ];
+
+        function buildGraphData(direction) {
+            const children = [
+                ...entities.map(e => ({ id: e.id, width: e.width, height: e.height, labels: [{text: e.label}] })),
+                ...relationships.map(r => ({ id: r.id, width: r.width, height: r.height, labels: [{text: r.label}], type: r.type }))
+            ];
+
+            const graphEdges = edges.map((e, i) => ({
+                id: `e${i}`,
+                sources: e.sources,
+                targets: e.targets,
+                card1: e.card1,
+                card2: e.card2
+            }));
+
+            return {
+                id: "root",
+                layoutOptions: {
+                    'elk.algorithm': 'layered',
+                    'elk.direction': direction,
+                    'elk.spacing.nodeNode': '100',
+                    'elk.layered.spacing.nodeNodeBetweenLayers': '120',
+                    'elk.spacing.edgeNode': '50',
+                    'elk.spacing.edgeEdge': '30',
+                    'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+                    'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+                    'elk.edgeRouting': 'ORTHOGONAL'
+                },
+                children: children,
+                edges: graphEdges
+            };
+        }
+
+        function renderDiagram(direction = 'RIGHT') {
+            const container = document.getElementById('diagram');
+            container.innerHTML = '<div class="loading">正在生成布局，请稍候...</div>';
+
+            const graphData = buildGraphData(direction);
+
+            elk.layout(graphData)
+                .then(layout => {
+                    drawDiagram(layout);
+                    updateStats(layout);
+                })
+                .catch(err => {
+                    console.error(err);
+                    container.innerHTML = '<div class="loading" style="color: #f5222d;">布局生成失败，请刷新页面重试</div>';
+                });
+        }
+
+        function drawDiagram(layout) {
+            const container = document.getElementById('diagram');
+            container.innerHTML = '';
+
+            const padding = 80;
+            const width = layout.width + padding * 2;
+            const height = layout.height + padding * 2;
+
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', width);
+            svg.setAttribute('height', height);
+            svg.setAttribute('id', 'main-svg');
+
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('transform', `translate(${padding}, ${padding})`);
+            g.setAttribute('id', 'main-group');
+
+            // 绘制边
+            layout.edges.forEach(edge => {
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const sections = edge.sections || [];
+                if (sections.length > 0) {
+                    const section = sections[0];
+                    let d = `M ${section.startPoint.x} ${section.startPoint.y}`;
+
+                    if (section.bendPoints) {
+                        section.bendPoints.forEach(bp => {
+                            d += ` L ${bp.x} ${bp.y}`;
+                        });
+                    }
+
+                    d += ` L ${section.endPoint.x} ${section.endPoint.y}`;
+                    path.setAttribute('d', d);
+                    path.setAttribute('class', 'connection-line');
+                    g.appendChild(path);
+
+                    // 添加基数标注
+                    if (edge.card1) {
+                        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        text.setAttribute('x', section.startPoint.x - 15);
+                        text.setAttribute('y', section.startPoint.y - 5);
+                        text.setAttribute('class', 'cardinality');
+                        text.textContent = edge.card1;
+                        g.appendChild(text);
+                    }
+
+                    if (edge.card2) {
+                        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        text.setAttribute('x', section.endPoint.x + 10);
+                        text.setAttribute('y', section.endPoint.y - 5);
+                        text.setAttribute('class', 'cardinality');
+                        text.textContent = edge.card2;
+                        g.appendChild(text);
+                    }
+                }
+            });
+
+            // 绘制节点
+            layout.children.forEach(node => {
+                const isRelationship = node.id.startsWith('rel_');
+                const isMN = node.type === 'm-n';
+
+                if (isRelationship) {
+                    // 绘制菱形（关系）
+                    const cx = node.x + node.width / 2;
+                    const cy = node.y + node.height / 2;
+                    const w = node.width / 2;
+                    const h = node.height / 2;
+
+                    const diamond = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    diamond.setAttribute('points', `${cx},${cy-h} ${cx+w},${cy} ${cx},${cy+h} ${cx-w},${cy}`);
+                    diamond.setAttribute('class', isMN ? 'relationship m-n' : 'relationship');
+                    diamond.setAttribute('data-id', node.id);
+                    g.appendChild(diamond);
+
+                    // 关系名称
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', cx);
+                    text.setAttribute('y', cy + 4);
+                    text.setAttribute('class', 'relationship-name');
+                    text.textContent = node.labels[0].text;
+                    g.appendChild(text);
+
+                    if (isMN) {
+                        const badge = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        badge.setAttribute('x', cx);
+                        badge.setAttribute('y', cy + 18);
+                        badge.setAttribute('class', 'relationship-name');
+                        badge.setAttribute('style', 'fill: #fa8c16; font-weight: 600; font-size: 10px;');
+                        badge.textContent = 'M:N';
+                        g.appendChild(badge);
+                    }
+                } else {
+                    // 绘制矩形（实体）
+                    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    rect.setAttribute('x', node.x);
+                    rect.setAttribute('y', node.y);
+                    rect.setAttribute('width', node.width);
+                    rect.setAttribute('height', node.height);
+                    rect.setAttribute('rx', 2);
+                    rect.setAttribute('class', 'entity');
+                    rect.setAttribute('data-id', node.id);
+                    g.appendChild(rect);
+
+                    // 实体名称
+                    const lines = node.labels[0].text.split('\n');
+                    const text1 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text1.setAttribute('x', node.x + node.width / 2);
+                    text1.setAttribute('y', node.y + node.height / 2 - 5);
+                    text1.setAttribute('class', 'entity-name');
+                    text1.textContent = lines[0];
+                    g.appendChild(text1);
+
+                    if (lines[1]) {
+                        const text2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        text2.setAttribute('x', node.x + node.width / 2);
+                        text2.setAttribute('y', node.y + node.height / 2 + 10);
+                        text2.setAttribute('class', 'entity-name');
+                        text2.setAttribute('style', 'font-size: 11px; fill: rgba(0,0,0,0.45);');
+                        text2.textContent = lines[1];
+                        g.appendChild(text2);
+                    }
+                }
+            });
+
+            svg.appendChild(g);
+            container.appendChild(svg);
+        }
+
+        function updateStats(layout) {
+            const entityCount = entities.length;
+            const relationshipCount = relationships.length;
+            const edgeCount = edges.length;
+
+            document.getElementById('stats').innerHTML =
+                `图表统计：${entityCount} 个实体 | ${relationshipCount} 个关系 | ${edgeCount} 条连接 | ` +
+                `布局尺寸：${Math.round(layout.width)} × ${Math.round(layout.height)} px`;
+        }
+
+        function zoomIn() {
+            currentScale *= 1.2;
+            applyZoom();
+        }
+
+        function zoomOut() {
+            currentScale /= 1.2;
+            applyZoom();
+        }
+
+        function resetZoom() {
+            currentScale = 1;
+            applyZoom();
+        }
+
+        function fitToScreen() {
+            const container = document.getElementById('diagram');
+            const svg = document.getElementById('main-svg');
+            if (svg) {
+                const svgWidth = parseFloat(svg.getAttribute('width'));
+                const svgHeight = parseFloat(svg.getAttribute('height'));
+                const containerWidth = container.clientWidth;
+                const containerHeight = container.clientHeight;
+
+                const scaleX = containerWidth / svgWidth;
+                const scaleY = containerHeight / svgHeight;
+                currentScale = Math.min(scaleX, scaleY) * 0.95;
+                applyZoom();
+            }
+        }
+
+        function applyZoom() {
+            const g = document.getElementById('main-group');
+            if (g) {
+                const padding = 80;
+                g.setAttribute('transform', `translate(${padding}, ${padding}) scale(${currentScale})`);
+            }
+        }
+
+        function toggleDirection() {
+            currentDirection = currentDirection === 'RIGHT' ? 'DOWN' : 'RIGHT';
+            const btn = document.getElementById('dirBtn');
+            btn.textContent = currentDirection === 'RIGHT' ? '切换为垂直' : '切换为水平';
+            renderDiagram(currentDirection);
+        }
+
+        function exportSVG() {
+            const svg = document.getElementById('main-svg');
+            if (svg) {
+                const serializer = new XMLSerializer();
+                const svgString = serializer.serializeToString(svg);
+                const blob = new Blob([svgString], { type: 'image/svg+xml' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'exam-system-complete-er-diagram.svg';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // 初始化渲染
+        renderDiagram();
+    </script>
+</body>
+</html>
